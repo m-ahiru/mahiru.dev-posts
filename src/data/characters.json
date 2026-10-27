@@ -2,6 +2,7 @@
   { "name": "Composite Fernando Pessoa", "work": "The Book of Disquiet", "author": "Fernando Pessoa", "image": "/rankings/bernardo.png" },
   { "name": "Fang Yuan", "work": "Reverend Insanity", "author": "Ghu Zhen Ren", "image": "/rankings/fangyuan.jpg" },
   { "name": "Ulrich", "work": "The Man without Qualities", "author": "Robert Musil", "image": "/rankings/ulrich.jpg" },
+  { "name": "Stephen Dedalus", "work": "A portrait of the artist as a young man", "author": "James Joyce", "image": "/rankings/stephen.jpg" },
   { "name": "Augusto Pérez", "work": "Niebla/Mist", "author": "Miguel de Unamuno", "image": "/rankings/augusto.jpg" },
   { "name": "Altazor", "work": "Altazor", "author": "Vicente Huidobro", "image": "/rankings/altazor.png" },
   { "name": "Harrier du Bois", "work": "Disco Elysium", "author": "ZA/UM", "image": "/rankings/harrier.png" },
