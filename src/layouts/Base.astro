@@ -4,6 +4,8 @@ import Backdrop from '../components/Backdrop.astro';
 import Petals from '../components/Petals.astro';
 import ReadingProgress from '../components/ReadingProgress.astro';
 import Footer from '../components/Footer.astro';
+import SealedRankings from '../components/SealedRankings.astro';
+import { RANKINGS_OPEN } from '../config';
 
 interface Props {
   title: string;
@@ -58,7 +60,9 @@ const ogImage = new URL(image ?? '/og-mahiru.png?v=2', Astro.site).toString();
         <nav class="nav" aria-label="Main">
           <a href="/" aria-current={active === 'home' ? 'page' : undefined}>index</a>
           <a href="/posts" aria-current={active === 'posts' ? 'page' : undefined}>posts</a>
-          <a href="/rankings" aria-current={active === 'rankings' ? 'page' : undefined}>rankings</a>
+          <a href="/rankings" aria-current={active === 'rankings' ? 'page' : undefined}>rankings{!RANKINGS_OPEN && (
+            <svg class="nav-lock" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" /></svg>
+          )}</a>
         </nav>
       </div>
     </header>
@@ -68,6 +72,7 @@ const ogImage = new URL(image ?? '/og-mahiru.png?v=2', Astro.site).toString();
     </main>
 
     {footer && <Footer />}
+    {!RANKINGS_OPEN && active !== 'rankings' && <SealedRankings />}
     <Petals calm={petals === 'calm'} count={petals === 'calm' ? 10 : 18} />
   </body>
 </html>

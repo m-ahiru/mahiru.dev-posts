@@ -1,0 +1,170 @@
+---
+// Versiegelte Rankings: Stapel umgedrehter Polaroids, lila Band, Siegel mit Sakura-Blatt.
+// mode="dialog": unsichtbar, öffnet sich bei Klick auf einen /rankings-Link.
+// mode="page":   wird auf /rankings direkt angezeigt.
+interface Props { mode?: 'dialog' | 'page' }
+const { mode = 'dialog' } = Astro.props;
+const isDialog = mode === 'dialog';
+---
+
+{isDialog ? (
+  <div class="seal-dialog" data-seal-dialog hidden>
+    <div class="seal-backdrop" data-seal-close></div>
+    <div class="seal-panel" role="dialog" aria-modal="true" aria-labelledby="seal-title">
+      <button type="button" class="seal-x" data-seal-close aria-label="Schließen">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <div class="seal-scene">
+        <div class="seal-stack" aria-hidden="true">
+          <span class="seal-card c1"></span><span class="seal-card c2"></span><span class="seal-card c3"></span>
+          <span class="seal-rib h"></span><span class="seal-rib v"></span>
+          <span class="seal-wax"><i></i></span>
+        </div>
+        <h2 class="seal-title" id="seal-title">Rankings.</h2>
+        <p class="seal-sub">sealed for now</p>
+      </div>
+    </div>
+  </div>
+) : (
+  <section class="seal-page">
+    <div class="seal-scene is-open">
+      <div class="seal-stack" aria-hidden="true">
+        <span class="seal-card c1"></span><span class="seal-card c2"></span><span class="seal-card c3"></span>
+        <span class="seal-rib h"></span><span class="seal-rib v"></span>
+        <span class="seal-wax"><i></i></span>
+      </div>
+      <h1 class="seal-title">Rankings.</h1>
+      <p class="seal-sub">sealed for now</p>
+      <a class="back-link" href="/" style="margin-top:1.5rem"><span aria-hidden="true">←</span> index</a>
+    </div>
+  </section>
+)}
+
+{isDialog && (
+  <script>
+    const dlg = document.querySelector<HTMLElement>('[data-seal-dialog]');
+    if (dlg) {
+      const scene = dlg.querySelector<HTMLElement>('.seal-scene')!;
+      const closeBtn = dlg.querySelector<HTMLButtonElement>('.seal-x')!;
+      let lastFocus: HTMLElement | null = null;
+
+      const open = () => {
+        lastFocus = document.activeElement as HTMLElement | null;
+        dlg.hidden = false;
+        document.documentElement.classList.add('seal-lock');
+        // neu starten, damit die Animation jedes Mal spielt
+        scene.classList.remove('is-open');
+        void scene.offsetWidth;
+        requestAnimationFrame(() => { dlg.classList.add('is-visible'); scene.classList.add('is-open'); });
+        closeBtn.focus({ preventScroll: true });
+      };
+      const close = () => {
+        dlg.classList.remove('is-visible');
+        document.documentElement.classList.remove('seal-lock');
+        setTimeout(() => { dlg.hidden = true; scene.classList.remove('is-open'); }, 320);
+        lastFocus?.focus?.({ preventScroll: true });
+      };
+
+      document.addEventListener('click', (e) => {
+        const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+        if (!a) return;
+        const path = new URL(a.href, location.href).pathname.replace(/\/$/, '');
+        if (path !== '/rankings' || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        open();
+      });
+      dlg.querySelectorAll('[data-seal-close]').forEach((el) => el.addEventListener('click', close));
+      document.addEventListener('keydown', (e) => {
+        if (dlg.hidden) return;
+        if (e.key === 'Escape') close();
+        if (e.key === 'Tab') { e.preventDefault(); closeBtn.focus(); } // einziges fokussierbares Element
+      });
+    }
+  </script>
+)}
+
+<style is:global>
+  /* ============ Versiegelte Rankings ============ */
+  .seal-lock { overflow: hidden; }
+
+  .seal-dialog { position: fixed; inset: 0; z-index: 150; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.32s ease; }
+  .seal-dialog[hidden] { display: none; }
+  .seal-dialog.is-visible { opacity: 1; }
+  .seal-backdrop { position: absolute; inset: 0; background: rgba(4, 3, 8, 0.62); backdrop-filter: blur(14px) saturate(120%); -webkit-backdrop-filter: blur(14px) saturate(120%); }
+  .seal-panel { position: relative; padding: 2rem; }
+  .seal-x {
+    position: fixed; top: 22px; right: 22px; width: 44px; height: 44px; border-radius: 999px;
+    border: 1px solid var(--line-strong); background: rgba(0, 0, 0, 0.5); color: var(--fg-dim);
+    display: grid; place-items: center; cursor: pointer; transition: color 0.2s, border-color 0.2s;
+  }
+  .seal-x:hover { color: var(--accent); border-color: var(--accent); }
+
+  .seal-page { min-height: calc(100svh - var(--header-h) - 6rem); display: flex; align-items: center; justify-content: center; padding: 4rem var(--page-x) 0; }
+
+  .seal-scene { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.1rem; }
+
+  .seal-stack { --s: 300px; position: relative; width: var(--s); height: var(--s); margin-bottom: 2.25rem; }
+  .seal-card {
+    position: absolute; inset: 0; background: #efe9dd;
+    background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.025) 0 2px, transparent 2px 6px);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+  }
+  .seal-rib { position: absolute; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+  .seal-rib.h { left: -18px; right: -18px; top: calc(50% - 11px); height: 22px; background: linear-gradient(90deg, #9a78e0, var(--accent) 50%, #9a78e0); }
+  .seal-rib.v { top: -18px; bottom: -18px; left: calc(50% - 11px); width: 22px; background: linear-gradient(180deg, #9a78e0, var(--accent) 50%, #9a78e0); }
+  .seal-wax {
+    position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 32%, #d6c2ff, var(--accent) 45%, #6b4fbf 100%);
+    box-shadow: 0 0 0 5px rgba(107, 79, 191, 0.5), 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 60px color-mix(in srgb, var(--accent) 50%, transparent);
+    display: grid; place-items: center;
+  }
+  .seal-wax i { display: block; width: 34px; height: 25px; border-radius: 120% 0 120% 0; transform: rotate(-20deg); background: #f4efff; box-shadow: inset -3px -3px 8px rgba(107, 79, 191, 0.5); }
+
+  .seal-title {
+    font-family: var(--display); font-style: italic; font-weight: 600;
+    font-size: clamp(3.2rem, 8vw, 5.6rem); line-height: 1; letter-spacing: -0.035em; padding: 0 0.08em 0.14em;
+    font-variation-settings: 'opsz' 144, 'SOFT' 100, 'WONK' 1;
+    background: linear-gradient(100deg, #f6f2ff, var(--fg) 35%, #d9c8ff 62%, var(--accent));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 30px color-mix(in srgb, var(--accent) 30%, transparent));
+  }
+  .seal-sub { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--fg-faint); }
+
+  /* Ruhezustand (= Endbild der Animation) */
+  .seal-card.c1 { transform: rotate(-9deg) translate(-14px, 8px); }
+  .seal-card.c2 { transform: rotate(6deg) translate(12px, 6px); }
+  .seal-card.c3 { transform: rotate(-1.5deg); }
+  .seal-rib.h { transform: rotate(-1.5deg); }
+  .seal-rib.v { transform: rotate(-1.5deg); }
+
+  /* Animation beim Öffnen: Karten fallen, Band zieht sich zu, Siegel drückt sich auf */
+  .seal-scene.is-open .seal-card.c1 { animation: seal-drop1 0.8s var(--ease-out) both; }
+  .seal-scene.is-open .seal-card.c2 { animation: seal-drop2 0.8s var(--ease-out) 0.08s both; }
+  .seal-scene.is-open .seal-card.c3 { animation: seal-drop3 0.8s var(--ease-out) 0.16s both; }
+  .seal-scene.is-open .seal-rib.h { animation: seal-ribh 0.6s var(--ease-out) 0.55s both; }
+  .seal-scene.is-open .seal-rib.v { animation: seal-ribv 0.6s var(--ease-out) 0.7s both; }
+  .seal-scene.is-open .seal-wax { animation: seal-press 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 1.05s both; }
+  .seal-scene.is-open .seal-title { animation: seal-rise 0.9s var(--ease-out) 0.35s both; }
+  .seal-scene.is-open .seal-sub { animation: seal-rise 0.9s var(--ease-out) 0.5s both; }
+  .seal-scene.is-open .seal-wax i { animation: seal-shine 3.5s ease-in-out 2s infinite; }
+
+  @keyframes seal-drop1 { from { opacity: 0; transform: translate(-60px, -120px) rotate(-24deg); } }
+  @keyframes seal-drop2 { from { opacity: 0; transform: translate(70px, -130px) rotate(20deg); } }
+  @keyframes seal-drop3 { from { opacity: 0; transform: translateY(-140px) rotate(-8deg); } }
+  @keyframes seal-ribh { from { transform: rotate(-1.5deg) scaleX(0); } }
+  @keyframes seal-ribv { from { transform: rotate(-1.5deg) scaleY(0); } }
+  @keyframes seal-press { from { opacity: 0; transform: scale(1.8); } }
+  @keyframes seal-rise { from { opacity: 0; transform: translateY(22px); filter: blur(8px); } }
+  @keyframes seal-shine { 0%, 100% { opacity: 1; } 50% { opacity: 0.75; } }
+
+  /* Schloss am Menüpunkt */
+  .nav-lock { display: inline-block; margin-left: 0.35rem; vertical-align: -1px; opacity: 0.8; }
+
+  @media (max-width: 560px) {
+    .seal-stack { --s: 210px; margin-bottom: 1.75rem; }
+    .seal-rib.h { height: 16px; top: calc(50% - 8px); left: -12px; right: -12px; }
+    .seal-rib.v { width: 16px; left: calc(50% - 8px); top: -12px; bottom: -12px; }
+    .seal-wax { width: 66px; height: 66px; margin: -33px 0 0 -33px; }
+    .seal-wax i { width: 25px; height: 18px; }
+  }
+</style>

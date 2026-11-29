@@ -1,5 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
+import SealedRankings from '../components/SealedRankings.astro';
+import { RANKINGS_OPEN } from '../config';
 import characters from '../data/characters.json';
 import media from '../data/media.json';
 
@@ -40,6 +42,7 @@ const sets = [
 ---
 
 <Base title="rankings — mahiru" active="rankings" description="Rankings" image="/og-rankings.png?v=2">
+  {RANKINGS_OPEN ? (
   <section class="journey" data-journey>
     <div class="j-stage">
       {sets.map((set, si) => (
@@ -133,6 +136,9 @@ const sets = [
       <div class="j-hint" aria-hidden="true"><span>SCROLL</span><i></i></div>
     </div>
   </section>
+  ) : (
+    <SealedRankings mode="page" />
+  )}
 
   <script>
     // Performance: keine riesigen Ebenen mehr. Die Karte ist ein bildschirmgroßes SVG,
