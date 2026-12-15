@@ -16,6 +16,10 @@ const posts = defineCollection({
     draft: z.boolean().default(false),
     // true -> "unfinished"-Tag in der Übersicht und im Post
     unfinished: z.boolean().default(false),
+    // Musik zum Post (Datei unter public/audio/), z.B. "/audio/lied.mp3"
+    music: z.string().optional(),
+    // ab wo die Schleife nach dem ersten Durchlauf wieder anfängt: "1:23", "1:23.5" oder Sekunden (83)
+    musicLoopStart: z.union([z.number(), z.string()]).optional(),
   }),
 });
 

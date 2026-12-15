@@ -23,3 +23,12 @@ export function readingTime(body: string | undefined): number {
   const words = text.split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 200));
 }
+
+/** "1:23", "1:23.5", "0:01:23" oder 83 -> Sekunden. Ungültig -> 0. */
+export function toSeconds(v: number | string | undefined): number {
+  if (v === undefined) return 0;
+  if (typeof v === 'number') return Math.max(0, v);
+  const parts = v.trim().split(':').map(Number);
+  if (parts.some((n) => Number.isNaN(n))) return 0;
+  return Math.max(0, parts.reduce((acc, n) => acc * 60 + n, 0));
+}

@@ -1,0 +1,165 @@
+---
+// Musik zu einem Post: läuft in Schleife, ab `loopStart` (Sekunden) wird nahtlos wiederholt.
+// Erster Durchlauf: komplett von 0 bis zum Ende, danach Schleife loopStart -> Ende.
+// Browser erlauben Ton erst nach einer Interaktion -> Start beim ersten Klick/Tap/Taste.
+interface Props { src: string; loopStart?: number }
+const { src, loopStart = 0 } = Astro.props;
+---
+
+<div class="music" data-music={src} data-loop={loopStart}>
+  <button type="button" class="music-btn" aria-label="Musik an" aria-pressed="false">
+    <svg class="ic-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M16 9a4 4 0 0 1 0 6" /><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11" /></svg>
+    <svg class="ic-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" /></svg>
+    <span class="music-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+  </button>
+  <label class="music-vol">
+    <span class="sr-only">Lautstärke</span>
+    <input type="range" min="0" max="100" step="1" value="50" />
+  </label>
+</div>
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-music]');
+  if (box) {
+    const src = box.dataset.music!;
+    const loopStart = Math.max(0, parseFloat(box.dataset.loop || '0') || 0);
+    const btn = box.querySelector<HTMLButtonElement>('.music-btn')!;
+    const range = box.querySelector<HTMLInputElement>('input[type=range]')!;
+    const KEY = 'mahiru:post-sound';
+
+    let saved = { muted: false, vol: 50 };
+    try { saved = { ...saved, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
+    let muted = saved.muted, vol = saved.vol;
+    range.value = String(vol);
+
+    let ctx: AudioContext | null = null, gain: GainNode | null = null;
+    let started = false, starting = false;
+    // Datei schon mal laden, damit der Start nach dem ersten Klick schnell geht
+    const bytes = fetch(src).then((r) => r.arrayBuffer()).catch(() => null);
+
+    const level = () => (muted ? 0 : Math.pow(vol / 100, 2)); // quadratisch fühlt sich natürlicher an
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ muted, vol })); } catch {} };
+    const paint = () => {
+      box.classList.toggle('is-muted', muted || vol === 0);
+      box.classList.toggle('is-playing', started && !muted && ctx?.state === 'running');
+      btn.setAttribute('aria-pressed', String(!muted));
+      btn.setAttribute('aria-label', muted ? 'Musik an' : 'Musik aus');
+      range.style.setProperty('--fill', `${vol}%`);
+    };
+    const fade = (to: number, secs: number) => {
+      if (!ctx || !gain) return;
+      const t = ctx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(gain.gain.value, t);
+      gain.gain.linearRampToValueAtTime(to, t + secs);
+    };
+
+    async function start() {
+      if (started || starting || muted) return;
+      starting = true;
+      try {
+        const AC = window.AudioContext || (window as any).webkitAudioContext;
+        ctx = new AC();
+        await ctx.resume();
+        const data = await bytes;
+        if (!data) throw new Error('audio');
+        const buffer = await ctx.decodeAudioData(data.slice(0));
+        gain = ctx.createGain();
+        gain.gain.value = 0;
+        gain.connect(ctx.destination);
+        const node = ctx.createBufferSource();
+        node.buffer = buffer;
+        node.loop = true;
+        node.loopStart = Math.min(loopStart, Math.max(0, buffer.duration - 0.05));
+        node.loopEnd = buffer.duration;
+        node.connect(gain);
+        node.start();
+        started = true;
+        box.classList.remove('needs-tap');
+        fade(level(), 1.5);
+      } catch {
+        ctx = null;
+      } finally {
+        starting = false;
+        paint();
+      }
+    }
+
+    async function setMuted(m: boolean) {
+      muted = m;
+      save();
+      if (!started) { if (!muted) await start(); paint(); return; }
+      if (muted) {
+        fade(0, 0.25);
+        setTimeout(() => { if (muted) ctx?.suspend().then(paint); }, 300);
+      } else {
+        await ctx?.resume();
+        fade(level(), 0.4);
+      }
+      paint();
+    }
+
+    btn.addEventListener('click', () => setMuted(!muted));
+    range.addEventListener('input', () => {
+      vol = +range.value;
+      save();
+      if (vol > 0 && muted) { setMuted(false); return; }
+      if (!started) start(); else fade(level(), 0.05);
+      paint();
+    });
+
+    // erster echter Nutzer-Kontakt irgendwo auf der Seite startet die Musik (Scrollen zählt für Browser nicht)
+    const kick = (e: Event) => {
+      if (box.contains(e.target as Node)) return;
+      start();
+      ['pointerdown', 'keydown', 'touchend'].forEach((t) => removeEventListener(t, kick, true));
+    };
+    ['pointerdown', 'keydown', 'touchend'].forEach((t) => addEventListener(t, kick, true));
+
+    // Tab im Hintergrund -> anhalten, zurück -> weiter
+    document.addEventListener('visibilitychange', () => {
+      if (!ctx || !started) return;
+      if (document.hidden) ctx.suspend().then(paint);
+      else if (!muted) ctx.resume().then(paint);
+    });
+
+    if (!muted) box.classList.add('needs-tap');
+    paint();
+  }
+</script>
+
+<style is:global>
+  .music {
+    position: fixed; right: var(--page-x); bottom: 1.5rem; z-index: 85;
+    display: flex; align-items: center; gap: 6px; height: 54px; padding: 0 16px 0 4px;
+    border: 1px solid var(--line-strong); border-radius: 999px;
+    background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  }
+  .music-btn { position: relative; width: 44px; height: 44px; border-radius: 999px; border: 0; background: none; color: var(--fg); cursor: pointer; display: grid; place-items: center; transition: color 0.2s, background 0.2s; }
+  .music-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--accent); }
+  .music-btn .ic-off { display: none; }
+  .music.is-muted .ic-on { display: none; }
+  .music.is-muted .ic-off { display: block; color: var(--fg-dim); }
+  .music-eq { position: absolute; right: 5px; bottom: 9px; display: flex; gap: 1.5px; align-items: flex-end; height: 9px; opacity: 0; transition: opacity 0.3s; }
+  .music-eq i { display: block; width: 2px; height: 100%; background: var(--accent); border-radius: 1px; transform-origin: bottom; animation: music-eq 0.9s ease-in-out infinite alternate; }
+  .music-eq i:nth-child(2) { animation-delay: -0.35s; }
+  .music-eq i:nth-child(3) { animation-delay: -0.6s; }
+  .music.is-playing .music-eq { opacity: 1; }
+  @keyframes music-eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+  .music.needs-tap .music-btn { animation: music-tap 1.8s ease-in-out infinite; }
+  @keyframes music-tap { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 50%, transparent); } 50% { box-shadow: 0 0 0 8px transparent; } }
+  .music-vol { display: flex; align-items: center; }
+  .music-vol input { --fill: 50%; appearance: none; -webkit-appearance: none; width: 110px; height: 44px; background: transparent; cursor: pointer; margin: 0; }
+  .music-vol input::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) var(--fill), var(--fg-ghost) var(--fill)); }
+  .music-vol input::-moz-range-track { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) var(--fill), var(--fg-ghost) var(--fill)); }
+  .music-vol input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5.5px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 0 3px rgba(180, 144, 252, 0.35); }
+  .music-vol input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--fg); box-shadow: 0 0 0 3px rgba(180, 144, 252, 0.35); }
+  .music.is-muted .music-vol input { opacity: 0.45; }
+
+  @media (max-width: 560px) {
+    .music { right: 12px; bottom: 12px; height: 48px; padding-right: 12px; }
+    .music-btn { width: 40px; height: 40px; }
+    .music-vol input { width: 80px; }
+  }
+</style>
