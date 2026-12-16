@@ -50,6 +50,8 @@ Soares ist zu sensibel zum wirklichen Handeln; bei ihm verschwimmt die Grenze zw
 Warum handelt er nicht? Weil ihn das Handeln in seinen Augen immer enttäuscht, denn <mark>die Vorstellung ist stets besser als das Erleben</mark>. Er sagt, sich eine Reise vorzustellen sei immer schöner, als die Reise wirklich zu erleben; Blumen seien in der Vorstellung immer bunter und heller als in Wirklichkeit. Deshalb handelt er nicht, kann und will es auch gar nicht, weil er weiß, dass er ohnehin enttäuscht würde.
 
 >Wenn ich meine Kunstgriffe beiseite lasse und mein Spielzeug – Wörter, Bilder, Sätze – mit Sorgfalt, Zärtlichkeit und dem Wunsch, sie zu küssen, in einer Ecke verstaue, fühle ich mich so klein, so wehrlos, so allein in diesem großen Zimmer, so traurig, so abgrundtief traurig!
+>
+> *(Fragment 88)*
 
 Dieses Prinzip hat einen Preis. Wenn die Vorstellung stets besser ist als das Erleben, ist die Wirklichkeit schon langweilig, bevor sie geschieht. <mark>Soares langweilt sich an der Welt, weil er sie im Traum schon schöner hatte.</mark> Dieser Preis ist der Überdruss, auf den später noch genauer eingegangen wird.
 
