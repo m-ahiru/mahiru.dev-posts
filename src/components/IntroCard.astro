@@ -38,47 +38,37 @@ const meta = [work, author].filter(Boolean).join(' · ');
         if (gone) return;
         gone = true;
         const card = intro.querySelector<HTMLElement>('.intro-card');
-        const hero = document.querySelector<HTMLElement>('.post-hero .polaroid');
         intro.classList.add('is-leaving');
         document.documentElement.classList.remove('intro-open');
         if (!card || matchMedia('(prefers-reduced-motion: reduce)').matches) {
           setTimeout(() => intro.remove(), 900);
           return;
         }
-        const r = card.getBoundingClientRect();
-        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-        const w = card.offsetWidth;
-        let dx = 0, dy = -innerHeight * 0.25, sc = 0.35, rot = 8, land = false;
-        if (hero) {
-          const h = hero.getBoundingClientRect();
-          if (h.bottom > 0 && h.top < innerHeight) {
-            dx = h.left + h.width / 2 - cx;
-            dy = h.top + h.height / 2 - cy;
-            sc = hero.offsetWidth / w;
-            const m = new DOMMatrix(getComputedStyle(hero).transform);
-            rot = (Math.atan2(m.b, m.a) * 180) / Math.PI;
-            land = true;
-            hero.style.visibility = 'hidden';
-          }
+        // flach wegwerfen wie eine Spielkarte: kurz ausholen, dann kippt sie nach hinten weg,
+        // dreht sich flach um sich selbst und segelt in einem großen Bogen weit in die Tiefe
+        const side = 1; // Richtung Text (rechts), weg vom Cover
+        const W = innerWidth, H = innerHeight;
+        const frames: Keyframe[] = [
+          { transform: 'translate3d(0,0,0) rotateX(0deg) rotateZ(-2.5deg)', opacity: 1, offset: 0, easing: 'cubic-bezier(0.3, 0, 0.5, 1)' },
+          { transform: 'translate3d(0,22px,70px) rotateX(-8deg) rotateZ(-8deg)', opacity: 1, offset: 0.12 },
+        ];
+        // Flugbahn als Parabel: erst hoch, dann weit nach hinten weg
+        const N = 16;
+        for (let i = 1; i <= N; i++) {
+          const k = i / N;
+          const e = 1 - Math.pow(1 - k, 1.6); // schnell los, sanft aus
+          const x = side * W * 0.42 * e;
+          const y = 22 - H * 1.15 * e + H * 0.95 * e * e; // Bogen: hoch, dann wieder runter
+          const z = 70 - 2300 * Math.pow(e, 1.35);
+          const tilt = Math.min(62, 14 + 64 * e);
+          const spin = -8 + side * 600 * e;
+          frames.push({
+            transform: `translate3d(${x}px,${y}px,${z}px) rotateX(${tilt}deg) rotateZ(${spin}deg)`,
+            opacity: k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1,
+            offset: 0.12 + 0.88 * k,
+          });
         }
-        const lift = -Math.min(220, innerHeight * 0.28); // Bogen nach oben
-        // flach wegwerfen: Karte kippt nach hinten weg wie eine geworfene Spielkarte, dreht sich
-        // dabei flach um sich selbst und segelt in die Tiefe, bevor sie auf dem Cover landet
-        const spin = 360 + rot;
-        const anim = card.animate(
-          [
-            { transform: 'translate3d(0,0,0) rotateX(0deg) rotateZ(-2.5deg) scale(1)', easing: 'cubic-bezier(0.3, 0, 0.6, 1)' },
-            { transform: 'translate3d(0,18px,60px) rotateX(-8deg) rotateZ(-9deg) scale(1)', offset: 0.13, easing: 'cubic-bezier(0.15, 0.55, 0.35, 1)' },
-            { transform: `translate3d(${dx * 0.5}px,${dy * 0.5 + lift}px,-420px) rotateX(58deg) rotateZ(${spin * 0.55}deg) scale(${(1 + sc) / 2})`, offset: 0.58, easing: 'cubic-bezier(0.35, 0.15, 0.3, 1)' },
-            { transform: `translate3d(${dx}px,${dy}px,0) rotateX(0deg) rotateZ(${spin}deg) scale(${sc})` },
-          ],
-          { duration: 1150, fill: 'forwards' },
-        );
-        anim.finished.then(() => {
-          if (land && hero) hero.style.visibility = '';
-          card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: land ? 120 : 300, fill: 'forwards' })
-            .finished.then(() => intro.remove());
-        });
+        card.animate(frames, { duration: 1800, fill: 'forwards' }).finished.then(() => intro.remove());
       };
       intro.addEventListener('pointerdown', go);
       intro.addEventListener('keydown', (e) => {
