@@ -139,7 +139,16 @@ const { src, loopStart = 0 } = Astro.props;
       audio.play().catch(() => {});
     });
     audio.addEventListener('play', paint);
-    audio.addEventListener('pause', paint);
+    audio.addEventListener('playing', () => { box.classList.remove('needs-tap'); paint(); });
+    // Hält der Browser die Musik selbst an (Firefox/Zen stoppen z. B. einen stummen Autoplay,
+    // sobald er lauter wird), wieder auf den nächsten Klick warten
+    audio.addEventListener('pause', () => {
+      if (!muted && !seeking && !audio.ended && !document.hidden) {
+        started = false;
+        box.classList.add('needs-tap');
+      }
+      paint();
+    });
 
     async function setMuted(m: boolean) {
       muted = m;
@@ -162,11 +171,11 @@ const { src, loopStart = 0 } = Astro.props;
       paint();
     });
 
-    // erster echter Nutzer-Kontakt irgendwo auf der Seite startet die Musik (Scrollen zählt für Browser nicht)
+    // jeder echte Nutzer-Kontakt irgendwo auf der Seite startet die Musik, falls sie (noch) nicht läuft
+    // (Scrollen zählt für Browser nicht). Läuft sie nur über den Autoplay, wird dabei auf Web Audio umgestellt.
     const kick = (e: Event) => {
-      if (box.contains(e.target as Node)) return;
-      if (!muted && !started) play();
-      ['pointerdown', 'keydown', 'touchend'].forEach((t) => removeEventListener(t, kick, true));
+      if (box.contains(e.target as Node) || muted) return;
+      if (audio.paused || !ctx) play();
     };
     ['pointerdown', 'keydown', 'touchend'].forEach((t) => addEventListener(t, kick, true));
 
@@ -184,7 +193,8 @@ const { src, loopStart = 0 } = Astro.props;
     // Sofort losspielen, wo der Browser es erlaubt (z. B. Chrome, wenn man von einer anderen
     // Seite von mahiru.dev per Klick herkommt). Ohne Web Audio, weil der ohne Klick stumm bliebe;
     // klappt es nicht, startet die Musik wie bisher beim ersten Klick/Tap.
-    if (!muted) {
+    const policy = (navigator as any).getAutoplayPolicy?.('mediaelement');
+    if (!muted && (policy === undefined || policy === 'allowed')) {
       audio.volume = 0;
       audio.play().then(() => {
         started = true;
