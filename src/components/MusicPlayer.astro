@@ -53,7 +53,13 @@ const { src, loopStart = 0 } = Astro.props;
         gain.gain.setValueAtTime(gain.gain.value, t);
         gain.gain.linearRampToValueAtTime(to, t + secs);
       } else {
-        audio.volume = to;
+        const from = audio.volume, t0 = performance.now(), ms = Math.max(1, secs * 1000);
+        const step = (now: number) => {
+          const k = Math.min(1, (now - t0) / ms);
+          audio.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+          if (k < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
       }
     };
     const graph = () => {
@@ -173,6 +179,19 @@ const { src, loopStart = 0 } = Astro.props;
 
     if (!muted) box.classList.add('needs-tap');
     paint();
+
+    // Sofort losspielen, wo der Browser es erlaubt (z. B. Chrome, wenn man von einer anderen
+    // Seite von mahiru.dev per Klick herkommt). Ohne Web Audio, weil der ohne Klick stumm bliebe;
+    // klappt es nicht, startet die Musik wie bisher beim ersten Klick/Tap.
+    if (!muted) {
+      audio.volume = 0;
+      audio.play().then(() => {
+        started = true;
+        box.classList.remove('needs-tap');
+        if (positioned) fade(level(), 1.5); else fadeAfterSeek = true;
+        paint();
+      }).catch(() => {});
+    }
   }
 </script>
 
