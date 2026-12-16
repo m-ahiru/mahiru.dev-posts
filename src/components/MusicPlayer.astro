@@ -70,6 +70,7 @@ const { src, loopStart = 0 } = Astro.props;
         gain = ctx.createGain();
         gain.gain.value = 0;
         ctx.createMediaElementSource(audio).connect(gain).connect(ctx.destination);
+        audio.volume = 1; // Firefox/Zen rechnen audio.volume zusätzlich mit -> sonst bleibt es nach dem Autoplay-Versuch stumm
       } catch { ctx = null; gain = null; audio.volume = 0; }
     };
 
