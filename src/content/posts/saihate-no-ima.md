@@ -4,7 +4,7 @@ date: 2026-12-13
 description: "Aus Milliarden Menschen emergiert ein Gott, und es fehlt ihm nur eines: ein Anderer."
 work: "Saihate no Ima"
 author: "Romeo Tanaka"
-cover: "/covers/saihate.jpg"
+cover: "/covers/sni.png"
 coverAlt: "Ima"
 draft: true
 music: /audio/rach3.mp3
