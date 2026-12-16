@@ -9,7 +9,7 @@ coverAlt: "Ima"
 draft: false
 locked: true
 music: /audio/rach3.m4a
-musicLoopStart: "6:25"
+musicLoopStart: "5:01"
 ---
 # Saihate no Ima: eine Analyse
 
