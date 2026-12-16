@@ -38,7 +38,7 @@ if (locked) {
 const isLocked = locked && (lockedSlugs.size > 0 || payload !== null || preview !== (entry.rendered?.html ?? ''));
 ---
 
-<Base title={`${title} — mahiru`} description={description ?? `Post: ${title}`} image={cover} active="posts" progress petals="calm">
+<Base title={`${title} — mahiru`} description={description ?? `Post: ${title}`} image={`/og/${entry.id}.png`} active="posts" progress petals="calm">
   <div class="wrap post-wrap">
     <header class="post-hero">
       {cover && (
