@@ -57,8 +57,8 @@ const meta = [work, author].filter(Boolean).join(' · ');
         for (let i = 1; i <= N; i++) {
           const k = i / N;
           const e = 1 - Math.pow(1 - k, 1.6); // schnell los, sanft aus
-          const x = side * W * 0.42 * e;
-          const y = 22 - H * 1.15 * e + H * 0.95 * e * e; // Bogen: hoch, dann wieder runter
+          const x = side * W * 0.5 * e;
+          const y = 22 - H * 1.7 * e + H * 2.5 * e * e; // großer Bogen: hoch, dann weit nach unten
           const z = 70 - 2300 * Math.pow(e, 1.35);
           const tilt = Math.min(62, 14 + 64 * e);
           const spin = -8 + side * 600 * e;
@@ -68,7 +68,7 @@ const meta = [work, author].filter(Boolean).join(' · ');
             offset: 0.12 + 0.88 * k,
           });
         }
-        card.animate(frames, { duration: 1800, fill: 'forwards' }).finished.then(() => intro.remove());
+        card.animate(frames, { duration: 1500, fill: 'forwards' }).finished.then(() => intro.remove());
       };
       intro.addEventListener('pointerdown', go);
       intro.addEventListener('keydown', (e) => {
