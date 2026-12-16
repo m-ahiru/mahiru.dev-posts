@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import { render } from 'astro:content';
 import { getPosts, fmtDate, readingTime, toSeconds, type Post } from '../../lib/posts';
 import MusicPlayer from '../../components/MusicPlayer.astro';
+import IntroCard from '../../components/IntroCard.astro';
 import LockGate from '../../components/LockGate.astro';
 import { splitLocked, encrypt, lockPassword, type LockedPayload } from '../../lib/lock';
 
@@ -124,6 +125,7 @@ const isLocked = locked && (lockedSlugs.size > 0 || payload !== null || preview 
   </div>
 
   {music && <MusicPlayer src={music} loopStart={toSeconds(musicLoopStart)} />}
+  {music && <IntroCard title={title} work={work} author={author} cover={cover} coverAlt={coverAlt} />}
 
   <script>
     // Überschriften im Text weich einblenden, sobald sie ins Bild kommen

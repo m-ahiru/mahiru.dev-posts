@@ -1,0 +1,93 @@
+---
+// Einstiegskarte für Posts mit Musik: Klick irgendwo -> Karte wird weggeworfen, Musik startet
+// (der Klick zählt für den Browser als Interaktion, der MusicPlayer startet damit von selbst).
+interface Props { title: string; work?: string; author?: string; cover?: string; coverAlt?: string }
+const { title, work, author, cover, coverAlt } = Astro.props;
+const meta = [work, author].filter(Boolean).join(' · ');
+---
+
+<div class="intro" role="button" tabindex="0" aria-label="Start reading">
+  <div class="intro-wrap">
+    {cover && <span class="intro-card polaroid"><img src={cover} alt={coverAlt ?? ''} loading="eager" decoding="async" /></span>}
+    <div class="intro-text">
+      <h2 class="intro-title">{title}</h2>
+      {meta && <p class="intro-meta">{meta}</p>}
+      <p class="intro-hint">click anywhere to start reading</p>
+    </div>
+  </div>
+</div>
+<noscript><style>.intro { display: none !important; }</style></noscript>
+
+<script>
+  const intro = document.querySelector<HTMLElement>('.intro');
+  if (intro) {
+    let muted = false;
+    try { muted = !!JSON.parse(localStorage.getItem('mahiru:post-sound') || '{}').muted; } catch {}
+    if (muted) intro.remove();
+    else {
+      document.body.appendChild(intro); // raus aus <main>, damit sie auch über dem Header liegt
+      document.documentElement.classList.add('intro-open');
+      intro.focus({ preventScroll: true });
+      let gone = false;
+      const go = (x: number, y: number) => {
+        if (gone) return;
+        gone = true;
+        const card = intro.querySelector<HTMLElement>('.intro-card');
+        if (card) {
+          // weg vom Klickpunkt werfen
+          const r = card.getBoundingClientRect();
+          let dx = r.left + r.width / 2 - x, dy = r.top + r.height / 2 - y;
+          const len = Math.hypot(dx, dy) || 1;
+          if (len < 40) { dx = 1; dy = -0.35; } else { dx /= len; dy /= len; }
+          const dist = Math.max(innerWidth, innerHeight) * 1.1;
+          const spin = (dx >= 0 ? 1 : -1) * (35 + Math.random() * 25);
+          card.animate(
+            [
+              { transform: 'rotate(-2.5deg)' },
+              { transform: `translate(${-dx * 14}px, ${-dy * 14}px) rotate(${-spin * 0.06 - 2.5}deg) scale(0.98)`, offset: 0.12 },
+              { transform: `translate(${dx * dist}px, ${dy * dist + 120}px) rotate(${spin}deg) scale(0.92)` },
+            ],
+            { duration: 850, easing: 'cubic-bezier(0.5, 0, 0.75, 0.3)', fill: 'forwards' },
+          );
+        }
+        intro.classList.add('is-leaving');
+        document.documentElement.classList.remove('intro-open');
+        setTimeout(() => intro.remove(), 1000);
+      };
+      intro.addEventListener('pointerdown', (e) => go(e.clientX, e.clientY));
+      intro.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') return;
+        e.preventDefault();
+        go(innerWidth * 0.3, innerHeight * 0.7);
+      });
+    }
+  }
+</script>
+
+<style is:global>
+  html.intro-open, html.intro-open body { overflow: hidden; }
+  .intro {
+    position: fixed; inset: 0; z-index: 88; display: grid; place-items: center; cursor: pointer; outline: none;
+    background: rgba(7, 6, 11, 0.82); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    transition: opacity 0.55s ease 0.3s, backdrop-filter 0.55s ease 0.3s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .intro.is-leaving { opacity: 0; pointer-events: none; }
+  .intro-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 2rem var(--page-x); }
+  .intro-card { padding: 12px 12px 46px; transform: rotate(-2.5deg); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); will-change: transform; }
+  .intro-card img { width: min(300px, 62vw); }
+  .intro-text { transition: opacity 0.35s ease, transform 0.5s var(--ease-out); }
+  .intro.is-leaving .intro-text { opacity: 0; transform: translateY(14px); }
+  .intro-title {
+    font-family: var(--display); font-style: italic; font-weight: 600; font-size: clamp(1.7rem, 3.4vw, 2.8rem); line-height: 1.12;
+    margin: 2.6rem auto 0.7rem; max-width: 18ch;
+    background: linear-gradient(100deg, #f3efe8 40%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .intro-meta { margin: 0; color: var(--fg-dim); font-size: 0.95rem; }
+  .intro-hint {
+    margin: 2.6rem 0 0; font-size: 0.74rem; letter-spacing: 0.32em; text-transform: uppercase; color: var(--accent);
+    animation: intro-hint 2.4s ease-in-out infinite;
+  }
+  @keyframes intro-hint { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .intro-hint { animation: none; } }
+</style>
