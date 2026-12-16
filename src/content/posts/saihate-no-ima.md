@@ -13,7 +13,8 @@ musicLoopStart: "2:35"
 ---
 # Saihate no Ima: eine Analyse
 
-> Puzzle pieces scattered far and wide. May they be gently set in order--
+> Puzzle pieces scattered far and wide. 
+May they be gently set in order--
 
 > Why does intelligence gather into groups? Because otherness exists there.
 >
