@@ -60,7 +60,7 @@ musicLoopStart: "2:35"
 
 Saihate no Ima ist eine Geschichte über das menschliche Herz: über die Konstitution des 'Ich', die Natur menschlicher Gefühle, die Angst vor der Zukunft und dem Verlust sowie die Frage, worauf Liebe, Freundschaft und Bindung eigentlich beruhen. Die Oberfläche bildet der Alltag einer kleinen Gruppe, die sich in einer verlassenen Fabrik trifft. Shouji Higuchi bezeichnet sie als ihr Sanktuarium: ein privater Raum wechselseitiger Begegnung, dessen Wert gerade in seiner Vergänglichkeit liegt. Darunter liegt eine zweite Ebene, die von vernetztem Bewusstsein, einem Krieg gegen einen Gott und der Genese des Selbst handelt.
 
-<mark>Beide Ebenen beruhen auf derselben These: Ein 'Ich' konstituiert sich erst durch einen Anderen.</mark> In Anlehnung an Hegels *Phänomenologie des Geistes* entwirft das Spiel die Emergenz eines Gottes, der das 'Ich' erst lernen muss. Aus dem Imaginary Net, in dem die Grenzen zwischen einzelnen Bewusstseinen aufgehoben sind, geht ein Über-Ich hervor: selbstorganisierend, allmächtig und in vollkommener Isolation.
+<mark>Beide Ebenen beruhen auf derselben These: Ein 'Ich' konstituiert sich erst durch einen Anderen.</mark> In Anlehnung an Hegels *Phänomenologie des Geistes* entwirft das Spiel die Emergenz eines Gottes, der das 'Ich' erst lernen muss. Aus dem Imaginary Net, in dem die Grenzen zwischen einzelnen Bewusstseinen aufgehoben sind, geht ein Über-Ich hervor: selbstorganisierend, allmächtig und in vollkommener Isolation. Hegels *Phänomenologie* endet im 'absoluten Geist': einem Geist, der alles ist und sich als alles weiß. Der Feind ist das Zerrbild davon, eine Totalität ohne Selbstwissen, allmächtig, aber nicht allwissend.
 
 ### Der Sanktuariumsteil
 
