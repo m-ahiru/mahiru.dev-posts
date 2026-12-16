@@ -8,7 +8,12 @@ const meta = [work, author].filter(Boolean).join(' · ');
 
 <div class="intro" role="button" tabindex="0" aria-label="Start reading">
   <div class="intro-wrap">
-    {cover && <span class="intro-card polaroid"><img src={cover} alt={coverAlt ?? ''} loading="eager" decoding="async" /></span>}
+    {cover && (
+      <span class="intro-card">
+        <span class="intro-face polaroid"><img src={cover} alt={coverAlt ?? ''} loading="eager" decoding="async" /></span>
+        <span class="intro-back" aria-hidden="true"></span>
+      </span>
+    )}
     <div class="intro-text">
       <h2 class="intro-title">{title}</h2>
       {meta && <p class="intro-meta">{meta}</p>}
@@ -29,36 +34,56 @@ const meta = [work, author].filter(Boolean).join(' · ');
       document.documentElement.classList.add('intro-open');
       intro.focus({ preventScroll: true });
       let gone = false;
-      const go = (x: number, y: number) => {
+      const go = () => {
         if (gone) return;
         gone = true;
         const card = intro.querySelector<HTMLElement>('.intro-card');
-        if (card) {
-          // weg vom Klickpunkt werfen
-          const r = card.getBoundingClientRect();
-          let dx = r.left + r.width / 2 - x, dy = r.top + r.height / 2 - y;
-          const len = Math.hypot(dx, dy) || 1;
-          if (len < 40) { dx = 1; dy = -0.35; } else { dx /= len; dy /= len; }
-          const dist = Math.max(innerWidth, innerHeight) * 1.1;
-          const spin = (dx >= 0 ? 1 : -1) * (35 + Math.random() * 25);
-          card.animate(
-            [
-              { transform: 'rotate(-2.5deg)' },
-              { transform: `translate(${-dx * 14}px, ${-dy * 14}px) rotate(${-spin * 0.06 - 2.5}deg) scale(0.98)`, offset: 0.12 },
-              { transform: `translate(${dx * dist}px, ${dy * dist + 120}px) rotate(${spin}deg) scale(0.92)` },
-            ],
-            { duration: 850, easing: 'cubic-bezier(0.5, 0, 0.75, 0.3)', fill: 'forwards' },
-          );
-        }
+        const hero = document.querySelector<HTMLElement>('.post-hero .polaroid');
         intro.classList.add('is-leaving');
         document.documentElement.classList.remove('intro-open');
-        setTimeout(() => intro.remove(), 1000);
+        if (!card || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          setTimeout(() => intro.remove(), 900);
+          return;
+        }
+        // Karte wie eine Papierkarte von sich weg werfen: kurz ausholen, nach hinten in den Raum
+        // überschlagen und dort landen, wo das Cover im Post liegt
+        const r = card.getBoundingClientRect();
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const w = card.offsetWidth;
+        let dx = 0, dy = -innerHeight * 0.25, sc = 0.35, rot = 8, land = false;
+        if (hero) {
+          const h = hero.getBoundingClientRect();
+          if (h.bottom > 0 && h.top < innerHeight) {
+            dx = h.left + h.width / 2 - cx;
+            dy = h.top + h.height / 2 - cy;
+            sc = hero.offsetWidth / w;
+            const m = new DOMMatrix(getComputedStyle(hero).transform);
+            rot = (Math.atan2(m.b, m.a) * 180) / Math.PI;
+            land = true;
+            hero.style.visibility = 'hidden';
+          }
+        }
+        const lift = -Math.min(220, innerHeight * 0.28); // Bogen nach oben
+        const anim = card.animate(
+          [
+            { transform: 'translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotateZ(-2.5deg) scale(1)', easing: 'cubic-bezier(0.3, 0, 0.6, 1)' },
+            { transform: 'translate3d(0,26px,90px) rotateX(-22deg) rotateY(6deg) rotateZ(-5deg) scale(1)', offset: 0.14, easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)' },
+            { transform: `translate3d(${dx * 0.55}px,${dy * 0.55 + lift}px,-520px) rotateX(200deg) rotateY(-14deg) rotateZ(${rot * 0.5 - 14}deg) scale(${(1 + sc) / 2})`, offset: 0.6, easing: 'cubic-bezier(0.3, 0.2, 0.3, 1)' },
+            { transform: `translate3d(${dx}px,${dy}px,0) rotateX(360deg) rotateY(0deg) rotateZ(${rot}deg) scale(${sc})` },
+          ],
+          { duration: 1150, fill: 'forwards' },
+        );
+        anim.finished.then(() => {
+          if (land && hero) hero.style.visibility = '';
+          card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: land ? 120 : 300, fill: 'forwards' })
+            .finished.then(() => intro.remove());
+        });
       };
-      intro.addEventListener('pointerdown', (e) => go(e.clientX, e.clientY));
+      intro.addEventListener('pointerdown', go);
       intro.addEventListener('keydown', (e) => {
         if (e.key === 'Tab') return;
         e.preventDefault();
-        go(innerWidth * 0.3, innerHeight * 0.7);
+        go();
       });
     }
   }
@@ -69,13 +94,20 @@ const meta = [work, author].filter(Boolean).join(' · ');
   .intro {
     position: fixed; inset: 0; z-index: 88; display: grid; place-items: center; cursor: pointer; outline: none;
     background: rgba(7, 6, 11, 0.82); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-    transition: opacity 0.55s ease 0.3s, backdrop-filter 0.55s ease 0.3s;
+    transition: background-color 0.7s ease 0.15s, backdrop-filter 0.7s ease 0.15s;
     -webkit-tap-highlight-color: transparent;
   }
-  .intro.is-leaving { opacity: 0; pointer-events: none; }
+  .intro.is-leaving { background-color: transparent; backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0); pointer-events: none; }
   .intro-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 2rem var(--page-x); }
-  .intro-card { padding: 12px 12px 46px; transform: rotate(-2.5deg); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); will-change: transform; }
-  .intro-card img { width: min(300px, 62vw); }
+  .intro-wrap { perspective: 1300px; }
+  .intro-card { position: relative; display: block; transform: rotate(-2.5deg); transform-style: preserve-3d; will-change: transform; }
+  .intro-face { padding: 12px 12px 46px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .intro-face img { width: min(300px, 62vw); }
+  /* Rückseite der Karte: blankes Fotopapier */
+  .intro-back {
+    position: absolute; inset: 0; transform: rotateX(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    background: linear-gradient(160deg, #ecebe6, #d9d6cf); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  }
   .intro-text { transition: opacity 0.35s ease, transform 0.5s var(--ease-out); }
   .intro.is-leaving .intro-text { opacity: 0; transform: translateY(14px); }
   .intro-title {
