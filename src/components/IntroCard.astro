@@ -45,8 +45,6 @@ const meta = [work, author].filter(Boolean).join(' · ');
           setTimeout(() => intro.remove(), 900);
           return;
         }
-        // Karte wie eine Papierkarte von sich weg werfen: kurz ausholen, nach hinten in den Raum
-        // überschlagen und dort landen, wo das Cover im Post liegt
         const r = card.getBoundingClientRect();
         const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         const w = card.offsetWidth;
@@ -64,12 +62,15 @@ const meta = [work, author].filter(Boolean).join(' · ');
           }
         }
         const lift = -Math.min(220, innerHeight * 0.28); // Bogen nach oben
+        // flach wegwerfen: Karte kippt nach hinten weg wie eine geworfene Spielkarte, dreht sich
+        // dabei flach um sich selbst und segelt in die Tiefe, bevor sie auf dem Cover landet
+        const spin = 360 + rot;
         const anim = card.animate(
           [
-            { transform: 'translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotateZ(-2.5deg) scale(1)', easing: 'cubic-bezier(0.3, 0, 0.6, 1)' },
-            { transform: 'translate3d(0,26px,90px) rotateX(-22deg) rotateY(6deg) rotateZ(-5deg) scale(1)', offset: 0.14, easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)' },
-            { transform: `translate3d(${dx * 0.55}px,${dy * 0.55 + lift}px,-520px) rotateX(200deg) rotateY(-14deg) rotateZ(${rot * 0.5 - 14}deg) scale(${(1 + sc) / 2})`, offset: 0.6, easing: 'cubic-bezier(0.3, 0.2, 0.3, 1)' },
-            { transform: `translate3d(${dx}px,${dy}px,0) rotateX(360deg) rotateY(0deg) rotateZ(${rot}deg) scale(${sc})` },
+            { transform: 'translate3d(0,0,0) rotateX(0deg) rotateZ(-2.5deg) scale(1)', easing: 'cubic-bezier(0.3, 0, 0.6, 1)' },
+            { transform: 'translate3d(0,18px,60px) rotateX(-8deg) rotateZ(-9deg) scale(1)', offset: 0.13, easing: 'cubic-bezier(0.15, 0.55, 0.35, 1)' },
+            { transform: `translate3d(${dx * 0.5}px,${dy * 0.5 + lift}px,-420px) rotateX(58deg) rotateZ(${spin * 0.55}deg) scale(${(1 + sc) / 2})`, offset: 0.58, easing: 'cubic-bezier(0.35, 0.15, 0.3, 1)' },
+            { transform: `translate3d(${dx}px,${dy}px,0) rotateX(0deg) rotateZ(${spin}deg) scale(${sc})` },
           ],
           { duration: 1150, fill: 'forwards' },
         );
@@ -101,7 +102,7 @@ const meta = [work, author].filter(Boolean).join(' · ');
   .intro-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 2rem var(--page-x); }
   .intro-wrap { perspective: 1300px; }
   .intro-card { position: relative; display: block; transform: rotate(-2.5deg); transform-style: preserve-3d; will-change: transform; }
-  .intro-face { padding: 12px 12px 46px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .intro-face { padding: 12px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
   .intro-face img { width: min(300px, 62vw); }
   /* Rückseite der Karte: blankes Fotopapier */
   .intro-back {
