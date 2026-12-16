@@ -67,31 +67,34 @@ const { src, loopStart = 0 } = Astro.props;
       } catch { ctx = null; gain = null; audio.volume = 0; }
     };
 
-    // beim ersten Start direkt an die Loop-Stelle springen.
-    // Doppelt abgesichert: Media-Fragment (#t=) in der URL + Sprung, sobald wirklich abgespielt wird
-    // (Safari ignoriert ein currentTime, das vor dem Laden gesetzt wird).
-    if (loopStart > 0) audio.src = `${box.dataset.music}#t=${loopStart}`;
+    // Start an der Loop-Stelle: erst stumm losspielen (das muss direkt im Klick passieren),
+    // dann exakt zu loopStart springen und erst nach abgeschlossenem Sprung einblenden.
+    // So hört man nie eine falsche Stelle, egal wie der Browser (v. a. Safari) lädt.
     let positioned = loopStart === 0;
-    const seekStart = () => {
+    let fadeAfterSeek = false;
+    const jumpTo = (t: number) => new Promise<void>((resolve) => {
+      if (Math.abs(audio.currentTime - t) < 0.3) return resolve();
+      audio.addEventListener('seeked', () => resolve(), { once: true });
+      audio.currentTime = t;
+    });
+    audio.addEventListener('playing', async () => {
       if (positioned) return;
-      if (audio.currentTime < loopStart - 1) audio.currentTime = Math.min(loopStart, Math.max(0, (audio.duration || loopStart + 1) - 0.5));
+      const target = Math.min(loopStart, Math.max(0, (audio.duration || loopStart + 1) - 0.5));
+      await jumpTo(target);
       positioned = true;
-    };
-    audio.addEventListener('playing', seekStart);
-    const toLoopStart = () => {
-      if (positioned || audio.readyState < 1) return;
-      audio.currentTime = Math.min(loopStart, Math.max(0, audio.duration - 0.5));
-    };
+      if (fadeAfterSeek && !muted) fade(level(), 1.5);
+    });
 
     async function play() {
       graph();
-      toLoopStart();
+      if (!positioned) fade(0, 0.01); // stumm, bis die Startstelle erreicht ist
       try {
         await ctx?.resume();
         await audio.play();
         started = true;
         box.classList.remove('needs-tap');
-        fade(level(), 1.5);
+        if (positioned) fade(level(), 1.5);
+        else fadeAfterSeek = true;
       } catch {}
       paint();
     }
