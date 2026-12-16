@@ -1,7 +1,7 @@
 ---
 title: "Saihate no Ima: Eine Geschichte über das menschliche Herz"
 date: 2026-12-13
-description: "Aus Milliarden Menschen emergiert ein Gott, und es fehlt ihm nur eines: ein Anderer."
+description: "Die Emergenz eines Gottes ohne 'Ich', die Notwendigkeit des Anderen."
 work: "Saihate no Ima"
 author: "Romeo Tanaka"
 cover: "/covers/sni.png"

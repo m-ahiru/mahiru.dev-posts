@@ -67,12 +67,20 @@ const { src, loopStart = 0 } = Astro.props;
       } catch { ctx = null; gain = null; audio.volume = 0; }
     };
 
-    // beim ersten Start direkt an die Loop-Stelle springen
+    // beim ersten Start direkt an die Loop-Stelle springen.
+    // Doppelt abgesichert: Media-Fragment (#t=) in der URL + Sprung, sobald wirklich abgespielt wird
+    // (Safari ignoriert ein currentTime, das vor dem Laden gesetzt wird).
+    if (loopStart > 0) audio.src = `${box.dataset.music}#t=${loopStart}`;
     let positioned = loopStart === 0;
-    const toLoopStart = () => {
+    const seekStart = () => {
       if (positioned) return;
-      if (audio.readyState >= 1) { audio.currentTime = Math.min(loopStart, Math.max(0, audio.duration - 0.5)); positioned = true; }
-      else audio.addEventListener('loadedmetadata', toLoopStart, { once: true });
+      if (audio.currentTime < loopStart - 1) audio.currentTime = Math.min(loopStart, Math.max(0, (audio.duration || loopStart + 1) - 0.5));
+      positioned = true;
+    };
+    audio.addEventListener('playing', seekStart);
+    const toLoopStart = () => {
+      if (positioned || audio.readyState < 1) return;
+      audio.currentTime = Math.min(loopStart, Math.max(0, audio.duration - 0.5));
     };
 
     async function play() {
