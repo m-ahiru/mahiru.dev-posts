@@ -4,7 +4,7 @@ date: 2026-08-29
 description: "Die Darstellung eines Verfahrens, verfasst von einem seiner Erzeugnisse."
 work: "The Book of Disquiet"
 author: "Fernando Pessoa"
-cover: "/covers/tbod.jpg"
+cover: "/covers/tbod.png"
 coverAlt: "Bernardo Soares"
 draft: false
 music: "/audio/kinderszenen.mp3"
