@@ -74,13 +74,40 @@ const { src, loopStart = 0 } = Astro.props;
     let fadeAfterSeek = false;
     const jumpTo = (t: number) => new Promise<void>((resolve) => {
       if (Math.abs(audio.currentTime - t) < 0.3) return resolve();
-      audio.addEventListener('seeked', () => resolve(), { once: true });
+      const done = () => { clearTimeout(timer); resolve(); };
+      const timer = setTimeout(done, 1500);
+      audio.addEventListener('seeked', done, { once: true });
       audio.currentTime = t;
     });
+    // Erlaubt der Server keine Teil-Downloads (Range), lässt sich im Stream nicht springen
+    // (seekable bleibt 0–0). Dann die Datei einmal komplett laden und lokal abspielen –
+    // eine lokale Kopie ist immer frei spulbar.
+    const inRange = (r: TimeRanges, t: number) => {
+      for (let i = 0; i < r.length; i++) if (r.start(i) <= t + 0.5 && t <= r.end(i)) return true;
+      return false;
+    };
+    let seeking = false;
     audio.addEventListener('playing', async () => {
-      if (positioned) return;
+      if (positioned || seeking) return;
+      seeking = true;
       const target = Math.min(loopStart, Math.max(0, (audio.duration || loopStart + 1) - 0.5));
-      await jumpTo(target);
+      const landed = async () => {
+        await jumpTo(target);
+        await new Promise((r) => setTimeout(r, 400)); // manche Browser (Firefox/Zen) korrigieren erst kurz danach
+        return Math.abs(audio.currentTime - target) < 2;
+      };
+      // erst im Stream versuchen; klappt der Sprung nicht (oder landet woanders) -> lokale Kopie
+      if (!inRange(audio.seekable, target) || !(await landed())) {
+        try {
+          // no-store: sonst wartet fetch auf den Cache-Eintrag, den der Stream gerade belegt
+          const blob = await (await fetch(box.dataset.music!, { cache: 'no-store' })).blob();
+          audio.src = URL.createObjectURL(blob);
+          await new Promise((r) => audio.addEventListener('loadedmetadata', r, { once: true }));
+        } catch {}
+        await jumpTo(target);
+      }
+      if (audio.paused && !muted) await audio.play().catch(() => {});
+      seeking = false;
       positioned = true;
       if (fadeAfterSeek && !muted) fade(level(), 1.5);
     });
