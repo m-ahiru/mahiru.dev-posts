@@ -50,7 +50,7 @@ const meta = [work, author].filter(Boolean).join(' · ');
         const W = innerWidth, H = innerHeight;
         const frames: Keyframe[] = [
           { transform: 'translate3d(0,0,0) rotateX(0deg) rotateZ(-2.5deg)', opacity: 1, offset: 0, easing: 'cubic-bezier(0.3, 0, 0.5, 1)' },
-          { transform: 'translate3d(0,22px,70px) rotateX(-8deg) rotateZ(-8deg)', opacity: 1, offset: 0.12 },
+          { transform: 'translate3d(0,22px,70px) rotateX(-8deg) rotateZ(-8deg)', opacity: 1, offset: 0.08 },
         ];
         // Flugbahn als Parabel: erst hoch, dann weit nach hinten weg
         const N = 16;
@@ -64,11 +64,11 @@ const meta = [work, author].filter(Boolean).join(' · ');
           const spin = -8 + side * 600 * e;
           frames.push({
             transform: `translate3d(${x}px,${y}px,${z}px) rotateX(${tilt}deg) rotateZ(${spin}deg)`,
-            opacity: k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1,
-            offset: 0.12 + 0.88 * k,
+            opacity: k > 0.45 ? 1 - (k - 0.45) / 0.55 : 1,
+            offset: 0.08 + 0.92 * k,
           });
         }
-        card.animate(frames, { duration: 1500, fill: 'forwards' }).finished.then(() => intro.remove());
+        card.animate(frames, { duration: 1000, fill: 'forwards' }).finished.then(() => intro.remove());
       };
       intro.addEventListener('pointerdown', go);
       intro.addEventListener('keydown', (e) => {
