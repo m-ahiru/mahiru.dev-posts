@@ -7,7 +7,7 @@ author: "Romeo Tanaka"
 cover: "/covers/sni.png"
 coverAlt: "Ima"
 draft: true
-music: /audio/rach3.mp3
+music: /audio/rach3.m4a
 musicLoopStart: "6:25"
 ---
 # Saihate no Ima: eine Analyse
