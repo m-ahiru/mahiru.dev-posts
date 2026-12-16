@@ -8,8 +8,8 @@ cover: "/covers/sni.png"
 coverAlt: "Ima"
 draft: false
 locked: true
-music: /audio/rach3.m4a
-musicLoopStart: "5:01"
+music: /audio/liebesleid.mp3
+musicLoopStart: "2:35"
 ---
 # Saihate no Ima: eine Analyse
 
