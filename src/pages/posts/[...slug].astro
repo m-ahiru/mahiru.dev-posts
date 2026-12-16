@@ -3,6 +3,8 @@ import Base from '../../layouts/Base.astro';
 import { render } from 'astro:content';
 import { getPosts, fmtDate, readingTime, toSeconds, type Post } from '../../lib/posts';
 import MusicPlayer from '../../components/MusicPlayer.astro';
+import LockGate from '../../components/LockGate.astro';
+import { splitLocked, encrypt, lockPassword, type LockedPayload } from '../../lib/lock';
 
 export async function getStaticPaths() {
   const entries = await getPosts();
@@ -15,10 +17,25 @@ export async function getStaticPaths() {
 
 const { entry, older } = Astro.props;
 const { Content, headings } = await render(entry);
-const { title, date, description, work, author, cover, coverAlt, unfinished, music, musicLoopStart } = entry.data;
+const { title, date, description, work, author, cover, coverAlt, unfinished, locked, music, musicLoopStart } = entry.data;
 
 // Verzeichnis: h2 + h3 (das handgeschriebene "Inhalt" ist per Remark-Plugin schon raus)
 const toc = headings.filter((h) => (h.depth === 2 || h.depth === 3) && h.slug !== 'footnote-label');
+
+// Teil-geschützte Posts: Anfang frei, Rest verschlüsselt (siehe src/lib/lock.ts)
+let preview = '', payload: LockedPayload | null = null;
+const lockedSlugs = new Set<string>();
+if (locked) {
+  const parts = splitLocked(entry.rendered?.html ?? '');
+  preview = parts.preview;
+  if (parts.rest) {
+    for (const h of toc) if (parts.rest.includes(`id="${h.slug}"`)) lockedSlugs.add(h.slug);
+    const pw = lockPassword();
+    if (pw) payload = await encrypt(parts.rest, pw);
+    else console.warn(`[lock] POSTS_PASSWORD fehlt – geschützter Teil von "${entry.id}" wird nicht ausgeliefert.`);
+  }
+}
+const isLocked = locked && (lockedSlugs.size > 0 || payload !== null || preview !== (entry.rendered?.html ?? ''));
 ---
 
 <Base title={`${title} — mahiru`} description={description ?? `Post: ${title}`} image={cover} active="posts" progress petals="calm">
@@ -37,6 +54,7 @@ const toc = headings.filter((h) => (h.depth === 2 || h.depth === 3) && h.slug !=
         <div class="post-facts">
           <span class="pill">{readingTime(entry.body)} min read</span>
           {unfinished && <span class="tag" style="padding:.35rem .8rem;font-size:.72rem">unfinished</span>}
+          {isLocked && <span class="tag" style="padding:.35rem .8rem;font-size:.72rem">locked</span>}
         </div>
       </div>
     </header>
@@ -48,7 +66,7 @@ const toc = headings.filter((h) => (h.depth === 2 || h.depth === 3) && h.slug !=
           <ol>
             {toc.map((h) => (
               <li class={h.depth === 3 ? 'sub' : undefined}>
-                <a href={`#${h.slug}`} data-toc={h.slug}>{h.text}</a>
+                <a href={`#${h.slug}`} data-toc={h.slug} class={lockedSlugs.has(h.slug) ? 'is-locked' : undefined}>{h.text}</a>
               </li>
             ))}
           </ol>
@@ -67,7 +85,7 @@ const toc = headings.filter((h) => (h.depth === 2 || h.depth === 3) && h.slug !=
           <ol>
             {(() => { let n = 0; return toc.map((h) => (
               <li class={h.depth === 3 ? 'sub' : undefined}>
-                <a href={`#${h.slug}`}><span class="num">{h.depth === 2 ? String(++n).padStart(2, '0') : ''}</span><span>{h.text}</span></a>
+                <a href={`#${h.slug}`} data-toc-m={h.slug} class={lockedSlugs.has(h.slug) ? 'is-locked' : undefined}><span class="num">{h.depth === 2 ? String(++n).padStart(2, '0') : ''}</span><span>{h.text}</span></a>
               </li>
             )); })()}
           </ol>
@@ -75,9 +93,16 @@ const toc = headings.filter((h) => (h.depth === 2 || h.depth === 3) && h.slug !=
       )}
 
       <article class="article">
-        <div class="prose" lang="de">
-          <Content />
-        </div>
+        {isLocked ? (
+          <>
+            <div class="prose" lang="de" set:html={preview} />
+            <LockGate payload={payload} slug={entry.id} />
+          </>
+        ) : (
+          <div class="prose" lang="de">
+            <Content />
+          </div>
+        )}
       </article>
     </div>
 
@@ -102,47 +127,63 @@ const toc = headings.filter((h) => (h.depth === 2 || h.depth === 3) && h.slug !=
 
   <script>
     // Überschriften im Text weich einblenden, sobald sie ins Bild kommen
-    const heads = document.querySelectorAll<HTMLElement>('.prose h1, .prose h2, .prose h3');
-    if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.documentElement.classList.add('js-reveal');
-      const io = new IntersectionObserver((es) => es.forEach((e) => {
-        if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
-      }), { rootMargin: '0px 0px -12% 0px' });
-      heads.forEach((h) => io.observe(h));
-    }
+    const motion = 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const io = motion ? new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add('is-in'); io!.unobserve(e.target); }
+    }), { rootMargin: '0px 0px -12% 0px' }) : null;
+    if (io) document.documentElement.classList.add('js-reveal');
+    const observeHeads = () => document.querySelectorAll<HTMLElement>('.prose h1, .prose h2, .prose h3').forEach((h) => {
+      if (!h.classList.contains('is-in')) io?.observe(h);
+    });
+    observeHeads();
 
     // Scrollspy: markiert im Verzeichnis den Abschnitt, in dem man gerade liest.
     const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a[data-toc]')];
-    const targets = links
-      .map((a) => document.getElementById(a.dataset.toc!))
-      .filter((el): el is HTMLElement => !!el);
+    let pairs: { a: HTMLAnchorElement; el: HTMLElement }[] = [];
+    const collect = () => {
+      pairs = links.map((a) => ({ a, el: document.getElementById(a.dataset.toc!)! })).filter((p) => !!p.el);
+    };
+    collect();
 
-    if (links.length && targets.length) {
-      let ticking = false;
-      let last = -2;
-      const update = () => {
-        ticking = false;
-        const line = window.innerHeight * 0.3;
-        let current = -1;
-        targets.forEach((el, i) => {
-          if (el.getBoundingClientRect().top <= line) current = i;
-        });
-        if (current === last) return;
-        links.forEach((a, i) => {
-          a.classList.toggle('is-active', i === current);
-          a.classList.toggle('is-read', i < current);
-        });
-        last = current;
-        const active = links[current];
-        const toc = document.querySelector<HTMLElement>('.toc');
-        if (active && toc && toc.scrollHeight > toc.clientHeight) {
-          const r = active.offsetTop - toc.clientHeight / 2;
-          toc.scrollTo({ top: r, behavior: 'smooth' });
-        }
-      };
-      addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
-      addEventListener('resize', update);
+    // gesperrte Einträge im Verzeichnis führen zur Passwort-Box
+    document.querySelectorAll<HTMLAnchorElement>('a.is-locked').forEach((a) => a.addEventListener('click', (e) => {
+      if (!a.classList.contains('is-locked')) return;
+      e.preventDefault();
+      document.getElementById('locked')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => document.querySelector<HTMLInputElement>('#gate-pw')?.focus({ preventScroll: true }), 500);
+    }));
+
+    let ticking = false;
+    let last = -2;
+    const update = () => {
+      ticking = false;
+      if (!pairs.length) return;
+      const line = window.innerHeight * 0.3;
+      let current = -1;
+      pairs.forEach((p, i) => { if (p.el.getBoundingClientRect().top <= line) current = i; });
+      if (current === last) return;
+      pairs.forEach((p, i) => {
+        p.a.classList.toggle('is-active', i === current);
+        p.a.classList.toggle('is-read', i < current);
+      });
+      last = current;
+      const active = pairs[current]?.a;
+      const toc = document.querySelector<HTMLElement>('.toc');
+      if (active && toc && toc.scrollHeight > toc.clientHeight) {
+        toc.scrollTo({ top: active.offsetTop - toc.clientHeight / 2, behavior: 'smooth' });
+      }
+    };
+    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    addEventListener('resize', update);
+    update();
+
+    // nach dem Entsperren: neue Überschriften einblenden, Verzeichnis freischalten
+    document.addEventListener('post:unlocked', () => {
+      document.querySelectorAll('a.is-locked').forEach((a) => a.classList.remove('is-locked'));
+      observeHeads();
+      collect();
+      last = -2;
       update();
-    }
+    });
   </script>
 </Base>

@@ -33,6 +33,7 @@ for (const e of entries) {
                 {e.data.author && <span>· {e.data.author}</span>}
                 <span>· {readingTime(e.body)} min read</span>
                 {e.data.unfinished && <span class="tag">unfinished</span>}
+                {e.data.locked && <span class="tag">locked</span>}
               </span>
               <span class="title">{e.data.title}</span>
               {e.data.description && <span class="desc">{e.data.description}</span>}

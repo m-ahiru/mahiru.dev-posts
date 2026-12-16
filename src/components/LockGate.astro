@@ -1,0 +1,126 @@
+---
+// Passwort-Sperre für den Rest eines Posts. Bekommt den verschlüsselten Teil (oder null,
+// wenn beim Build kein Passwort gesetzt war) und entschlüsselt ihn im Browser.
+import type { LockedPayload } from '../lib/lock';
+interface Props { payload: LockedPayload | null; slug: string }
+const { payload, slug } = Astro.props;
+---
+
+<div class="gate" id="locked" data-gate data-slug={slug}>
+  <div class="gate-fade" aria-hidden="true"></div>
+  <div class="gate-card">
+    <span class="gate-seal" aria-hidden="true"><i></i></span>
+    <h2 class="gate-title">Locked.</h2>
+    {payload ? (
+      <form class="gate-form" data-gate-form>
+        <label class="sr-only" for="gate-pw">Passwort</label>
+        <input id="gate-pw" type="password" autocomplete="current-password" placeholder="password" required />
+        <button type="submit" aria-label="Entsperren">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </button>
+      </form>
+    ) : (
+      <p class="gate-sub">not available</p>
+    )}
+    <p class="gate-err" data-gate-err aria-live="polite"></p>
+  </div>
+  {payload && <script type="application/json" data-gate-payload set:html={JSON.stringify(payload)} />}
+</div>
+<div class="prose" lang="de" data-gate-rest hidden></div>
+
+<script>
+  const gate = document.querySelector<HTMLElement>('[data-gate]');
+  const form = gate?.querySelector<HTMLFormElement>('[data-gate-form]');
+  const dataEl = gate?.querySelector('[data-gate-payload]');
+  if (gate && form && dataEl) {
+    const payload = JSON.parse(dataEl.textContent || '{}') as { s: string; i: string; c: string; n: number };
+    const input = form.querySelector('input')!;
+    const err = gate.querySelector<HTMLElement>('[data-gate-err]')!;
+    const rest = document.querySelector<HTMLElement>('[data-gate-rest]')!;
+    const KEY = `mahiru:unlock:${gate.dataset.slug}`;
+    const bytes = (b: string) => Uint8Array.from(atob(b), (ch) => ch.charCodeAt(0));
+
+    async function decrypt(password: string): Promise<string> {
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: bytes(payload.s), iterations: payload.n, hash: 'SHA-256' },
+        base, { name: 'AES-GCM', length: 256 }, false, ['decrypt'],
+      );
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(payload.i) }, key, bytes(payload.c));
+      return new TextDecoder().decode(plain);
+    }
+
+    async function unlock(password: string, remember: boolean) {
+      const html = await decrypt(password); // wirft bei falschem Passwort
+      rest.innerHTML = html;
+      rest.hidden = false;
+      gate!.classList.add('is-open');
+      setTimeout(() => gate!.remove(), 700);
+      if (remember) { try { localStorage.setItem(KEY, password); } catch {} }
+      document.dispatchEvent(new CustomEvent('post:unlocked'));
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      err.textContent = '';
+      form.classList.add('is-busy');
+      try {
+        await unlock(input.value, true);
+      } catch {
+        err.textContent = 'wrong password';
+        form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
+        input.select();
+      } finally {
+        form.classList.remove('is-busy');
+      }
+    });
+
+    // schon mal entsperrt -> direkt aufmachen
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(KEY); } catch {}
+    if (saved) unlock(saved, false).catch(() => { try { localStorage.removeItem(KEY); } catch {} });
+  }
+</script>
+
+<style is:global>
+  .gate { position: relative; margin-top: 1rem; }
+  .gate-fade {
+    position: absolute; left: 0; right: 0; bottom: 100%; height: 160px; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--panel));
+  }
+  .gate-card {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.9rem; text-align: center;
+    padding: 2.5rem 1.5rem 2.25rem; border: 1px solid var(--line); border-radius: 12px;
+    background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%), rgba(255, 255, 255, 0.015);
+  }
+  .gate-seal {
+    width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 0.35rem;
+    background: radial-gradient(circle at 38% 32%, #d6c2ff, var(--accent) 45%, #6b4fbf 100%);
+    box-shadow: 0 0 0 4px rgba(107, 79, 191, 0.45), 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 50px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .gate-seal i { display: block; width: 24px; height: 17px; border-radius: 120% 0 120% 0; transform: rotate(-20deg); background: #f4efff; box-shadow: inset -2px -2px 6px rgba(107, 79, 191, 0.5); }
+  .gate-title {
+    font-family: var(--display); font-style: italic; font-weight: 600; font-size: 2.6rem; line-height: 1; letter-spacing: -0.03em; padding: 0 0.08em 0.1em;
+    font-variation-settings: 'opsz' 144, 'SOFT' 100, 'WONK' 1;
+    background: linear-gradient(100deg, #f6f2ff, var(--fg) 35%, #d9c8ff 62%, var(--accent));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .gate-sub, .gate-err { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--fg-faint); min-height: 1em; }
+  .gate-err { color: #e79bb6; }
+  .gate-form { display: flex; align-items: center; gap: 6px; width: min(320px, 100%); padding: 4px 4px 4px 18px; border: 1px solid var(--line-strong); border-radius: 999px; background: rgba(0, 0, 0, 0.5); transition: border-color 0.2s; }
+  .gate-form:focus-within { border-color: var(--accent); }
+  .gate-form input { flex: 1; min-width: 0; height: 44px; border: 0; outline: none; background: none; color: var(--fg); font-family: var(--mono); font-size: 0.95rem; letter-spacing: 0.08em; }
+  .gate-form input::placeholder { color: var(--fg-faint); text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.2em; }
+  .gate-form button { width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 999px; background: var(--accent); color: #000; display: grid; place-items: center; cursor: pointer; transition: transform 0.2s, background 0.2s; }
+  .gate-form button:hover { background: #c9adff; transform: translateX(2px); }
+  .gate-form.is-busy { opacity: 0.6; pointer-events: none; }
+  .gate-form.shake { animation: gate-shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+  @keyframes gate-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+  .gate.is-open .gate-card { animation: gate-open 0.7s var(--ease-out) forwards; }
+  .gate.is-open .gate-fade { opacity: 0; transition: opacity 0.4s; }
+  @keyframes gate-open { to { opacity: 0; transform: translateY(-12px) scale(0.97); filter: blur(6px); } }
+  [data-gate-rest]:not([hidden]) { animation: gate-in 0.9s var(--ease-out) both; margin-top: 1.35em; }
+  @keyframes gate-in { from { opacity: 0; transform: translateY(16px); } }
+  .toc a.is-locked, .toc-m a.is-locked { color: var(--fg-ghost); }
+  .toc a.is-locked::after { content: ''; display: inline-block; width: 9px; height: 9px; margin-left: 0.4rem; vertical-align: -1px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='2.5'/%3E%3Cpath d='M8 10.5V7.5a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='2.5'/%3E%3Cpath d='M8 10.5V7.5a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / contain no-repeat; }
+</style>

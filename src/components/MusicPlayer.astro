@@ -1,6 +1,5 @@
 ---
-// Musik zu einem Post: läuft in Schleife, nach dem Ende geht es bei `loopStart` (Sekunden) weiter.
-// Erster Durchlauf: komplett von 0 bis zum Ende, danach Schleife loopStart -> Ende.
+// Musik zu einem Post: startet bei `loopStart` (Sekunden) und springt nach dem Ende wieder dorthin.
 // Die Datei wird gestreamt (nicht komplett in den Speicher geladen) -> auch lange Stücke gehen.
 // Browser erlauben Ton erst nach einer Interaktion -> Start beim ersten Klick/Tap/Taste.
 interface Props { src: string; loopStart?: number }
@@ -68,8 +67,17 @@ const { src, loopStart = 0 } = Astro.props;
       } catch { ctx = null; gain = null; audio.volume = 0; }
     };
 
+    // beim ersten Start direkt an die Loop-Stelle springen
+    let positioned = loopStart === 0;
+    const toLoopStart = () => {
+      if (positioned) return;
+      if (audio.readyState >= 1) { audio.currentTime = Math.min(loopStart, Math.max(0, audio.duration - 0.5)); positioned = true; }
+      else audio.addEventListener('loadedmetadata', toLoopStart, { once: true });
+    };
+
     async function play() {
       graph();
+      toLoopStart();
       try {
         await ctx?.resume();
         await audio.play();
