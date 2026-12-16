@@ -56,9 +56,9 @@ musicLoopStart: "6:25"
 
 ## Einleitung
 
-Saihate no Ima ist eine Geschichte über das menschliche Herz: über die Konstitution des Ich, die Natur menschlicher Gefühle und die Frage, worauf Liebe, Freundschaft und Bindung eigentlich beruhen. Die Oberfläche bildet der Alltag einer kleinen Gruppe, die sich in einer verlassenen Fabrik trifft. Shouji Higuchi bezeichnet sie als ihr Sanktuarium: ein Raum wechselseitiger Begegnung, dessen Wert gerade in seiner Vergänglichkeit liegt. Darunter liegt eine zweite Ebene, die von vernetztem Bewusstsein, einem Krieg gegen einen Gott und der Genese des Selbst handelt.
+Saihate no Ima ist eine Geschichte über das menschliche Herz: über die Konstitution des 'Ich', die Natur menschlicher Gefühle und die Frage, worauf Liebe, Freundschaft und Bindung eigentlich beruhen. Die Oberfläche bildet der Alltag einer kleinen Gruppe, die sich in einer verlassenen Fabrik trifft. Shouji Higuchi bezeichnet sie als ihr Sanktuarium: ein Raum wechselseitiger Begegnung, dessen Wert gerade in seiner Vergänglichkeit liegt. Darunter liegt eine zweite Ebene, die von vernetztem Bewusstsein, einem Krieg gegen einen Gott und der Genese des Selbst handelt.
 
-<mark>Beide Ebenen beruhen auf derselben These: Ein „Ich“ konstituiert sich erst durch einen Anderen.</mark> In Anlehnung an Hegels *Phänomenologie des Geistes* entwirft das Spiel die Emergenz eines Gottes, der das „Ich“ erst lernen muss. Aus dem Imaginary Net, in dem die Grenzen zwischen den einzelnen Bewusstseinen aufgehoben sind, geht ein Über-Ich hervor: selbstorganisierend, allmächtig und in vollkommener Isolation. <mark>Es ist ein Gott der Einsamkeit, dem genau das fehlt, woran sich ein Selbst erst erkennen kann: ein Anderer.</mark> Ob ein Wesen, das aus allen besteht, überhaupt einem Anderen begegnen kann, ist die Frage, auf die das Spiel zuläuft.
+<mark>Beide Ebenen beruhen auf derselben These: Ein 'Ich' konstituiert sich erst durch einen Anderen.</mark> In Anlehnung an Hegels *Phänomenologie des Geistes* entwirft das Spiel die Emergenz eines Gottes, der das 'Ich' erst lernen muss. Aus dem Imaginary Net, in dem die Grenzen zwischen einzelnen Bewusstseinen aufgehoben sind, geht ein Über-Ich hervor: selbstorganisierend, allmächtig und in vollkommener Isolation.
 
 ### Der Sanktuariumsteil
 
