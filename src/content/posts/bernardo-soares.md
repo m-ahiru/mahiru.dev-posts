@@ -7,6 +7,7 @@ author: "Fernando Pessoa"
 cover: "/covers/tbod.jpg"
 coverAlt: "Bernardo Soares"
 draft: false
+music: "/audio/kinderszenen.mp3"
 ---
 # Bernardo Soares und Das Buch der Unruhe: eine Analyse
 
