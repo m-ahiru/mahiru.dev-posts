@@ -6,7 +6,7 @@ work: "Saihate no Ima"
 author: "Romeo Tanaka"
 cover: "/covers/sni.png"
 coverAlt: "Ima"
-draft: true
+draft: false
 music: /audio/rach3.m4a
 musicLoopStart: "6:25"
 ---
