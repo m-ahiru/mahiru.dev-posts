@@ -7,7 +7,7 @@ author: "Romeo Tanaka"
 cover: "/covers/sni.png"
 coverAlt: "Ima"
 draft: false
-locked: true
+locked: false
 music: /audio/liebesleid.mp3
 musicLoopStart: "2:35"
 ---
